@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1f1e">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>BASSHALLA · Atlas de pesca y embalses</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--bg:#0e1f1e;--pn:#16302e;--ink:#e6f0ed;--ac:#4fd6c8;--mu:#8fb0aa;--wr:#f2b84b;--ln:#2c4d4a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.3 system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;background:var(--pn)}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:42px}
+header select{flex:1;min-width:0}
+button.on{background:var(--ac);color:#06201d;border-color:var(--ac)}button:disabled{opacity:.6}
+#mw{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0;background:#0a1514}
+#chip{position:absolute;top:8px;left:8px;z-index:1000;background:var(--pn);border:1px solid var(--wr);border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:center;max-width:calc(100% - 70px)}
+#chip button{min-height:34px;padding:4px 8px}
+#sheet{background:var(--pn);padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--ln)}
+.lv{display:flex;justify-content:space-between;color:var(--mu);font-size:13px}.lv b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ac);height:34px;margin:2px 0}
+.two{display:flex;gap:8px;margin-bottom:8px}.two label{flex:1;font-size:12px;color:var(--mu);min-width:0}.two select{width:100%;margin-top:2px}
+.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.tools button{padding:8px 2px}
+.pin{width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--wr);border:2px solid #fff}
+.leaflet-popup-content button{min-height:32px;margin:6px 4px 0 0;color:#111;background:#eee}
+#v3{position:fixed;inset:0;z-index:5000;background:#000}#m3{position:absolute;inset:0}
+#c3{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#c3 label{flex:1 1 100%;font-size:12px;color:var(--mu)}#c3 button{flex:1}
+.maplibregl-ctrl-top-right{margin-top:env(safe-area-inset-top,0px)}
+
+#resSearch{width:34%;min-width:110px;max-width:180px;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:8px}
+.res-label{background:rgba(9,27,25,.88);border:1px solid #65d9c9;color:#f2fffc;border-radius:4px;padding:2px 4px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px #0009}
+#catalogStatus{font-size:11px;color:var(--mu);margin-top:5px}
+#catchPanel{display:none;max-height:24vh;overflow:auto;background:#102522;border:1px solid var(--ln);border-radius:8px;padding:8px;margin-top:8px}
+.catch-item{padding:5px 0;border-bottom:1px solid var(--ln);font-size:12px}
+#fileGPX{display:none}
+
+#brand{display:flex;align-items:center;gap:7px;min-width:122px;color:var(--ink);font-weight:900;letter-spacing:1px;font-size:15px}
+#brand img{width:34px;height:34px;object-fit:contain;background:#f4f7f5;border-radius:8px;padding:2px}
+#brand small{display:block;font-size:7px;letter-spacing:.65px;color:var(--mu);font-weight:650;white-space:nowrap}
+header{flex-wrap:wrap}
+#moduleNav{display:flex;gap:5px;padding:6px 8px;background:#0b1918;border-bottom:1px solid var(--ln);overflow-x:auto;scrollbar-width:thin}
+#moduleNav .module{white-space:nowrap;min-height:34px;padding:5px 9px;font-size:12px;border-radius:7px}
+#moduleNav .module.active{background:var(--ac);color:#06201d;border-color:var(--ac);font-weight:750}
+#modulePanel{position:absolute;z-index:1400;top:104px;right:10px;width:min(370px,calc(100% - 20px));max-height:calc(100% - 125px);overflow:auto;background:var(--pn);border:1px solid var(--ac);border-radius:12px;padding:12px;box-shadow:0 10px 35px #0009}
+.moduleHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.moduleHead strong{font-size:16px;letter-spacing:.5px}
+.moduleHead button{min-height:32px;padding:2px 10px}
+.moduleIntro{color:var(--mu);font-size:12px;margin:0 0 10px}
+.moduleCard{padding:9px;margin:7px 0;background:#102522;border:1px solid var(--ln);border-radius:8px;font-size:13px}
+.moduleCard b{display:block;margin-bottom:3px}
+.moduleCard p{margin:0;color:var(--mu);font-size:12px}
+.moduleStatus{display:inline-block;margin-top:6px;padding:2px 6px;border-radius:5px;background:#29433f;color:#b9e8df;font-size:10px;font-weight:700}
+.moduleStatus.todo{background:#46391e;color:#f5d58d}
+@media(max-width:620px){header{gap:5px}#brand{flex:1 1 100%;height:34px}header select{flex:1 1 42%}#resSearch{flex:1 1 35%;width:auto}#modulePanel{top:148px}}
+.sourceLink{display:block;color:#a8e1d5;text-decoration:underline;font-size:12px;padding:7px 4px}.moduleCard input{color:var(--ink)}</style></head><body>
+<header>
+<div id="brand"><img src="icon.svg" alt="BASSHALLA"><span>BASSHALLA<small>ATLAS · PESCA · NAVEGACIÓN</small></span></div>
+<select id="emb"></select><input id="resSearch" list="resNames" placeholder="Buscar embalse…" aria-label="Buscar embalse"><datalist id="resNames"></datalist><button id="searchRes">Ir</button><button id="add">+ Embalse</button><button id="fix">Fijar vista</button></header>
+<nav id="moduleNav" aria-label="Módulos BASSHALLA">
+<button class="module active" data-module="mapa">Mapa</button>
+<button class="module" data-module="hidro">Hidrología</button>
+<button class="module" data-module="bathy">Batimetría</button>
+<button class="module" data-module="history">Histórico</button>
+<button class="module" data-module="fishing">Pesca</button>
+<button class="module" data-module="nav">Navegación</button>
+<button class="module" data-module="weather">Meteo</button>
+<button class="module" data-module="community">Comunidad</button>
+<button class="module" data-module="account">Mi BASSHALLA</button>
+</nav>
+<div id="modulePanel" hidden aria-live="polite">
+<div class="moduleHead"><strong id="moduleTitle">BASSHALLA</strong><button id="closeModule" aria-label="Cerrar panel">×</button></div>
+<div id="moduleBody"></div>
+</div>
+<div id="mw"><div id="map"></div><div id="chip" hidden></div></div>
+<section id="sheet">
+ <div class="lv"><span>Nivel del agua</span><b id="lvl">100 % alto</b></div>
+ <input type="range" id="nivel" min="0" max="100" value="100" aria-label="Nivel del agua">
+ <div class="two"><label>Imagen con agua alta<select id="sa"></select></label><label>Imagen con agua baja<select id="sb"></select></label></div>
+ <div class="tools"><button data-m="ver" class="on">Ver</button><button data-m="punto">Marcar</button><button data-m="medir">Medir</button><button id="gps">GPS</button><button id="delim">Perímetro</button><button id="area">Zona offline</button><button id="import">Importar MITECO</button><button id="full">Pantalla completa</button><button id="cur">Curvas</button><button id="v3d">Vista 3D</button><button id="dl">Offline embalse</button><button id="national" class="on">Nombres España</button><button id="catch">+ Captura</button><button id="journal">Diario pesca</button><button id="track">Grabar ruta</button><button id="gpx">Importar GPX</button><button id="exportGPX">Exportar GPX</button></div>
+ <div id="catalogStatus">Catálogo nacional: pendiente de cargar.</div><div id="catchPanel"></div><input id="fileGPX" type="file" accept=".gpx,application/gpx+xml,application/xml">
+ <div id="offlineRow"><label for="offlineZoom">Zoom máximo offline</label><select id="offlineZoom"><option>16</option><option>17</option><option>18</option><option>19</option></select><span>desde zoom 13</span><label style="display:block;margin-top:4px"><input type="checkbox" id="inc3d" checked> Incluir relieve 3D y curvas</label></div>
+ <div id="sourceNote">Perímetros oficiales: descarga el ZIP del MITECO y después impórtalo aquí. <a href="https://gis.miteco.gob.es/descargas/app/DescargaFichero?f=egis_embalse_geoetrs89.zip" target="_blank" rel="noopener" style="color:var(--ac)">Descargar inventario oficial</a> · Fuente: © MITECO.</div>
+ <input id="fileMiteco" type="file" accept=".zip,application/zip">
+</section>
+<div id="v3" hidden><div id="m3"></div><div id="c3"><label>Exagerar relieve <input type="range" id="ex3" min="1" max="3" step=".1" value="1.5"></label><button id="cu3" class="on">Curvas</button><button id="sh3" class="on">Sombreado</button><button id="n3">Norte</button><button id="x3">Cerrar 3D</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shpjs/6.2.0/shp.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let dlAbort=false,dlActive=false;
+try{navigator.storage?.persist?.()}catch{}
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+/* ---- Embalses (coordenadas aproximadas: usa "Fijar vista" para ajustar cada una) ---- */
+const BASE=[
+ {n:'San Rafael de Navallana',c:[37.90,-4.78],z:14},{n:'Jándula',c:[38.21,-3.98],z:14},
+ {n:'Encinarejo',c:[38.02,-4.21],z:14},{n:'Yeguas',c:[38.17,-4.28],z:14},
+ {n:'Cíjara',c:[39.20,-4.87],z:13},{n:'García de Sola',c:[39.19,-5.02],z:14},
+ {n:'Entrepeñas',c:[40.55,-2.75],z:12},{n:'Buendía',c:[40.37,-2.78],z:12}];
+let EMB=LS('emb',null)||BASE;
+
+/* ---- Capas de imagen aérea (IGN). Para añadir otra, una línea más ---- */
+const wms=l=>L.tileLayer.wms('https://www.ign.es/wms/pnoa-historico',{layers:l,format:'image/png',transparent:true,version:'1.1.1',maxZoom:19,maxNativeZoom:19,attribution:'PNOA © IGN'});
+const CAPAS={actual:{n:'PNOA actual',mk:()=>L.tileLayer('https://www.ign.es/wmts/pnoa-ma?request=getTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}',{maxZoom:19,maxNativeZoom:19,attribution:'PNOA © IGN'})}};
+for(let y=2019;y>=2004;y--)CAPAS['PNOA'+y]={n:'PNOA '+y,mk:()=>wms('PNOA'+y)};
+CAPAS.OLISTAT={n:'OLISTAT 1997-98',mk:()=>wms('OLISTAT')};
+
+const map=L.map('map',{zoomControl:false,maxZoom:19,scrollWheelZoom:true,doubleClickZoom:true}).setView(EMB[0].c,EMB[0].z);
+L.control.zoom({position:'topright'}).addTo(map);
+const base=CAPAS.actual.mk().addTo(map);base.setZIndex(1);
+let la,lb;
+['sa','sb'].forEach(id=>Object.entries(CAPAS).forEach(([k,v])=>$('#'+id).add(new Option(v.n,k))));
+const sel=LS('sel',['actual','PNOA2012']);$('#sa').value=sel[0];$('#sb').value=sel[1];
+function setCapa(w){
+  const old=w==='a'?la:lb;if(old)map.removeLayer(old);
+  const l=CAPAS[$('#s'+w).value].mk().addTo(map);l.setZIndex(w==='b'?2:3);
+  if(w==='a'){la=l;l.setOpacity($('#nivel').value/100)}else lb=l;
+  SV('sel',[$('#sa').value,$('#sb').value]);
+}
+$('#sa').onchange=()=>setCapa('a');$('#sb').onchange=()=>setCapa('b');
+$('#nivel').oninput=e=>{const v=+e.target.value;la.setOpacity(v/100);$('#lvl').textContent=v+' % '+(v>50?'alto':'bajo')};
+setCapa('b');setCapa('a');
+
+
+/* ---- Catálogo nacional oficial de embalses (MITECO, capa Embalses) ---- */
+const NATIONAL_URL='https://services-eu1.arcgis.com/RvnYk1PBUJ9rrAuT/ArcGIS/rest/services/UP_Presas_y_embalses/FeatureServer/1/query';
+const NATIONAL_KEY='nationalReservoirs2026';
+const normReservoir=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let national=[],nationalLayer=L.layerGroup().addTo(map),nationalOn=true,nationalBusy=false;
+const cleanName=s=>String(s||'').trim();
+function polygonCenter(g){
+  if(!g)return null;
+  let rings=[];
+  if(g.rings)rings=g.rings;
+  else if(g.type==='Polygon')rings=g.coordinates||[];
+  else if(g.type==='MultiPolygon')rings=(g.coordinates||[]).flat();
+  if(!rings.length)return null;
+  let ring=rings.sort((a,b)=>Math.abs(areaRing(b))-Math.abs(areaRing(a)))[0];
+  if(!ring||ring.length<3)return null;
+  let area=0,cx=0,cy=0;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [x1,y1]=ring[j],[x2,y2]=ring[i],f=x1*y2-x2*y1;
+    area+=f;cx+=(x1+x2)*f;cy+=(y1+y2)*f;
+  }
+  if(Math.abs(area)>1e-12)return [cy/(3*area),cx/(3*area)];
+  const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]);
+  return [(Math.min(...ys)+Math.max(...ys))/2,(Math.min(...xs)+Math.max(...xs))/2];
+}
+function areaRing(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=r[j][0]*r[i][1]-r[i][0]*r[j][1];return Math.abs(a/2)}
+async function fetchNational(){
+  if(nationalBusy)return; nationalBusy=true;
+  $('#catalogStatus').textContent='Consultando inventario oficial del MITECO…';
+  try{
+    const cached=LS(NATIONAL_KEY,null);
+    if(cached&&cached.length){national=cached;$('#catalogStatus').textContent='Catálogo nacional: '+national.length.toLocaleString('es-ES')+' embalses · caché local';}
+    else{
+      let offset=0,all=[],more=true;
+      while(more){
+        const u=new URL(NATIONAL_URL);
+        Object.entries({where:'1=1',outFields:'FID,NOMBRE,PROVINCIA,DEMARC,NMN_CAPAC,NMN_SUP,NMN_COTA,USO,TIPO_EMBAL',outSR:'4326',returnGeometry:'true',f:'geojson',resultRecordCount:'1000',resultOffset:String(offset)}).forEach(([k,v])=>u.searchParams.set(k,v));
+        const r=await fetch(u.toString());if(!r.ok)throw new Error('HTTP '+r.status);
+        const j=await r.json();const fs=j.features||[];
+        fs.forEach(f=>{
+          const p=f.properties||{},c=polygonCenter(f.geometry);
+          const n=cleanName(p.NOMBRE);
+          if(n&&c&&Number.isFinite(c[0])&&Number.isFinite(c[1]))all.push({n,lat:c[0],lng:c[1],prov:p.PROVINCIA||'',basin:p.DEMARC||'',capacity:p.NMN_CAPAC,area:p.NMN_SUP,level:p.NMN_COTA,use:p.USO||'',type:p.TIPO_EMBAL||''});
+        });
+        more=fs.length===1000;offset+=fs.length;
+        if(offset>10000)break;
+      }
+      national=all;
+      if(national.length)SV(NATIONAL_KEY,national);
+      $('#catalogStatus').textContent='Catálogo nacional cargado: '+national.length.toLocaleString('es-ES')+' embalses · MITECO';
+    }
+    const dl=$('#resNames');dl.innerHTML='';
+    national.forEach(x=>dl.append(new Option(x.n)));
+    drawNationalLabels();
+  }catch(err){
+    $('#catalogStatus').textContent='No se pudo descargar el catálogo. Comprueba Internet; puedes importar el inventario MITECO manualmente.';
+    console.warn('Catálogo MITECO',err);
+  }finally{nationalBusy=false}
+}
+function drawNationalLabels(){
+  nationalLayer.clearLayers();
+  if(!nationalOn||!national.length||map.getZoom()<8)return;
+  const b=map.getBounds(),known=new Set(national.map(x=>normReservoir(x.n)));
+  const fallback=EMB.filter(x=>!known.has(normReservoir(x.n))).map(x=>({n:x.n,lat:x.c[0],lng:x.c[1],prov:'',basin:'',capacity:null,area:null,level:null,use:'Embalse añadido en la aplicación'}));
+  const visible=[...national,...fallback].filter(x=>b.contains([x.lat,x.lng]));
+  visible.forEach(x=>{
+    const marker=L.circleMarker([x.lat,x.lng],{radius:2,color:'#8fffee',weight:1,fillColor:'#123b35',fillOpacity:1});
+    marker.bindTooltip(x.n,{permanent:true,direction:'top',className:'res-label',offset:[0,-3]});
+    const box=document.createElement('div'),title=document.createElement('b'),info=document.createElement('div');
+    title.textContent=x.n;info.textContent=[x.prov,x.basin,x.capacity!=null?'Capacidad: '+x.capacity+' hm³':null,x.area!=null?'Superficie: '+x.area+' ha':null,x.use].filter(Boolean).join(' · ');
+    box.append(title,document.createElement('br'),info);marker.bindPopup(box);marker.addTo(nationalLayer);
+  });
+}
+map.on('moveend zoomend',drawNationalLabels);
+$('#national').onclick=()=>{nationalOn=!nationalOn;$('#national').classList.toggle('on',nationalOn);drawNationalLabels()};
+$('#searchRes').onclick=()=>{
+  const q=norm($('#resSearch').value);if(!q)return;
+  const x=national.find(v=>norm(v.n)===q)||national.find(v=>norm(v.n).includes(q));
+  if(!x){alert('No se encuentra ese nombre en el catálogo cargado.');return}
+  map.setView([x.lat,x.lng],13);$('#resSearch').value=x.n;
+};
+$('#resSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('#searchRes').click()});
+fetchNational();
+
+/* ---- Selector de embalses ---- */
+function llenaEmb(i){const s=$('#emb');s.innerHTML='';EMB.forEach((e,j)=>s.add(new Option(e.n,j)));s.value=i||0}
+llenaEmb(0);
+let perimLayer=null, drawPts=[], drawLine=null, drawPoly=null;
+function selectedEmb(){return EMB[Number($('#emb').value)||0]}
+function showPerimeter(fit=false){
+  if(perimLayer){map.removeLayer(perimLayer);perimLayer=null}
+  const x=selectedEmb();
+  if(x.geo){
+    perimLayer=L.geoJSON({type:'Feature',properties:{},geometry:x.geo},{style:{color:'#4fd6c8',weight:2,fillColor:'#4fd6c8',fillOpacity:.08}}).addTo(map);
+    if(fit)map.fitBounds(perimLayer.getBounds(),{padding:[24,24]});
+  }else if(x.poly&&x.poly.length>=3){
+    perimLayer=L.polygon(x.poly,{color:'#4fd6c8',weight:2,fillColor:'#4fd6c8',fillOpacity:.08}).addTo(map);
+    if(fit)map.fitBounds(perimLayer.getBounds(),{padding:[24,24]});
+  }
+}
+$('#emb').onchange=e=>{const x=EMB[e.target.value];showPerimeter(!!x.poly);if(!x.poly)map.setView(x.c,x.z)};
+$('#add').onclick=()=>{const n=prompt('Nombre del embalse nuevo (se guarda la vista actual)');if(!n)return;const c=map.getCenter();EMB.push({n,c:[c.lat,c.lng],z:map.getZoom()});SV('emb',EMB);llenaEmb(EMB.length-1);drawNationalLabels()};
+$('#fix').onclick=()=>{const x=EMB[$('#emb').value],c=map.getCenter();x.c=[c.lat,c.lng];x.z=map.getZoom();SV('emb',EMB);drawNationalLabels();const b=$('#fix');b.textContent='Guardado';setTimeout(()=>b.textContent='Fijar vista',1200)};
+
+/* ---- Curvas de nivel (IGN) y vista 3D (MapLibre + relieve Terrarium) ---- */
+const TERR='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const PNOA_URL='https://www.ign.es/wmts/pnoa-ma?request=getTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}';
+const ML='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/',WORLD=40075016.68557849;
+const contUrl=(z,x,y)=>{const r=WORLD/2**z,x0=-WORLD/2+x*r,y1=WORLD/2-y*r;return 'https://servicios.idee.es/wms-inspire/mdt?service=WMS&request=GetMap&layers=EL.ContourLine&styles=&format=image/png&transparent=true&version=1.1.1&width=256&height=256&srs=EPSG:3857&bbox='+[x0,y1-r,x0+r,y1].map(v=>v.toFixed(3)).join(',')};
+const terrUrl=(z,x,y)=>TERR.replace('{z}',z).replace('{x}',x).replace('{y}',y);
+const ContLayer=L.TileLayer.extend({getTileUrl(c){return contUrl(c.z,c.x,c.y)}});
+let contL=null;
+function setCur(on){
+  if(on&&!contL)contL=new ContLayer('',{maxZoom:19,maxNativeZoom:17,opacity:.9,zIndex:5,attribution:'Curvas © IGN'}).addTo(map);
+  else if(!on&&contL){map.removeLayer(contL);contL=null}
+  $('#cur').classList.toggle('on',on);SV('cur',on);
+}
+$('#cur').onclick=()=>setCur(!contL);setCur(LS('cur',false));
+
+let m3=null,mlP=null;
+function loadML(){
+  if(window.maplibregl)return Promise.resolve();
+  return mlP||(mlP=new Promise((ok,ko)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href=ML+'maplibre-gl.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src=ML+'maplibre-gl.js';s.onload=ok;s.onerror=()=>{mlP=null;ko()};document.head.appendChild(s);
+  }));
+}
+function pinta3D(){
+  const s=m3&&m3.getSource('per');if(!s)return;
+  const x=selectedEmb(),f=[];
+  if(x.geo)f.push({type:'Feature',properties:{},geometry:x.geo});
+  else if(x.poly&&x.poly.length>=3){
+    (Array.isArray(x.poly[0][0])?x.poly:[x.poly]).forEach(r=>{const c=r.map(p=>[p[1],p[0]]);c.push(c[0]);f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}})});
+  }
+  s.setData({type:'FeatureCollection',features:f});
+}
+async function abre3D(){
+  const b=$('#v3d');b.disabled=true;
+  try{await loadML()}catch{b.disabled=false;alert('No se pudo cargar el motor 3D. Abre la app una vez con Internet para que quede guardado.');return}
+  b.disabled=false;$('#v3').hidden=false;
+  const c=map.getCenter(),z=Math.min(map.getZoom(),17);
+  if(m3){m3.resize();m3.jumpTo({center:[c.lng,c.lat],zoom:z,pitch:60,bearing:0});pinta3D();return}
+  maplibregl.addProtocol('ign-cont',async p=>{
+    const [zz,xx,yy]=p.url.replace('ign-cont://','').split('/').map(Number);
+    const r=await fetch(contUrl(zz,xx,yy));if(!r.ok)throw new Error('HTTP '+r.status);
+    return {data:await r.arrayBuffer()};
+  });
+  m3=new maplibregl.Map({container:'m3',center:[c.lng,c.lat],zoom:z,pitch:60,maxPitch:85,maxZoom:19,
+    style:{version:8,
+      sources:{
+        img:{type:'raster',tiles:[PNOA_URL],tileSize:256,maxzoom:19,attribution:'PNOA © IGN'},
+        dem:{type:'raster-dem',tiles:[TERR],tileSize:256,maxzoom:15,encoding:'terrarium',attribution:'Elevación: Terrain Tiles (AWS)'},
+        cur:{type:'raster',tiles:['ign-cont://{z}/{x}/{y}'],tileSize:256,maxzoom:17,attribution:'Curvas © IGN'}},
+      layers:[{id:'img',type:'raster',source:'img'},
+        {id:'sh',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.35}},
+        {id:'cur',type:'raster',source:'cur'}],
+      terrain:{source:'dem',exaggeration:+$('#ex3').value}}});
+  m3.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+  m3.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+  m3.on('load',()=>{
+    m3.addSource('per',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    m3.addLayer({id:'per',type:'line',source:'per',paint:{'line-color':'#4fd6c8','line-width':2.5}});
+    pinta3D();
+  });
+}
+$('#v3d').onclick=abre3D;
+$('#x3').onclick=()=>{$('#v3').hidden=true};
+$('#ex3').oninput=e=>{if(m3)m3.setTerrain({source:'dem',exaggeration:+e.target.value})};
+const vis3=(btn,id)=>$(btn).onclick=()=>{const on=!$(btn).classList.contains('on');$(btn).classList.toggle('on',on);if(m3)m3.setLayoutProperty(id,'visibility',on?'visible':'none')};
+vis3('#cu3','cur');vis3('#sh3','sh');
+$('#n3').onclick=()=>{if(m3)m3.easeTo({bearing:0,pitch:60})};
+
+/* ---- Modos: ver / marcar / medir ---- */
+let modo='ver';
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{modo=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));chip()});
+$('#delim').onclick=()=>{
+  modo='perimetro';drawPts=[];
+  if(drawLine)map.removeLayer(drawLine);if(drawPoly)map.removeLayer(drawPoly);
+  drawLine=L.polyline([],{color:'#f2b84b',weight:3,dashArray:'6 5'}).addTo(map);
+  document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('on'));
+  $('#delim').classList.add('on');chip();
+};
+$('#area').onclick=()=>{
+  modo='zona';drawPts=[];
+  if(drawLine)map.removeLayer(drawLine);if(drawPoly)map.removeLayer(drawPoly);
+  drawLine=L.polyline([],{color:'#4fd6c8',weight:3,dashArray:'6 5'}).addTo(map);
+  document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('on'));
+  $('#area').classList.add('on');chip();
+};
+function actualizaDibujo(){
+  if(drawLine)drawLine.setLatLngs(drawPts);
+  chip();
+}
+function terminarPerimetro(){
+  if(drawPts.length<3){alert('Marca al menos tres puntos para cerrar el perímetro.');return}
+  const x=selectedEmb();x.poly=drawPts.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]);
+  SV('emb',EMB);
+  if(drawLine){map.removeLayer(drawLine);drawLine=null}
+  if(drawPoly)map.removeLayer(drawPoly);
+  drawPoly=null;drawPts=[];modo='ver';$('#delim').classList.remove('on');
+  showPerimeter(true);chip();
+  alert('Perímetro guardado para '+x.n+'. Ya puedes descargarlo sin conexión.');
+}
+function cancelarPerimetro(){
+  if(drawLine){map.removeLayer(drawLine);drawLine=null}
+  if(drawPoly){map.removeLayer(drawPoly);drawPoly=null}
+  drawPts=[];modo='ver';$('#delim').classList.remove('on');$('#area').classList.remove('on');chip();
+}
+
+map.on('click',e=>{
+  if(typeof bathyProfileMode!=='undefined'&&bathyProfileMode)return;
+  if(modo==='punto')addP(e.latlng);
+  else if(modo==='medir'){pts.push(e.latlng);dibuja()}
+  else if(modo==='perimetro'||modo==='zona'){drawPts.push([e.latlng.lat,e.latlng.lng]);actualizaDibujo()}
+});
+
+/* Puntos guardados en el móvil */
+let P=LS('pts',[]);const grp=L.layerGroup().addTo(map);
+function pinta(){grp.clearLayers();P.forEach(p=>{
+  const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(grp);
+  const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
+  b.textContent=p.n;s.textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);d.append(b,document.createElement('br'),s,document.createElement('br'));
+  const r=document.createElement('button');r.textContent='Renombrar';r.onclick=()=>{const n=prompt('Nombre',p.n);if(n){p.n=n;SV('pts',P);pinta()}};
+  const x=document.createElement('button');x.textContent='Borrar';x.onclick=()=>{P=P.filter(q=>q!==p);SV('pts',P);pinta()};
+  d.append(r,x);m.bindPopup(d);
+})}
+function addP(ll){const n=prompt('Nombre del punto','Punto '+(P.length+1));if(n===null)return;P.push({lat:ll.lat,lng:ll.lng,n});SV('pts',P);pinta()}
+pinta();
+
+/* Medición */
+let pts=[];const ml=L.polyline([],{color:'#f2b84b',weight:3}).addTo(map),mm=L.layerGroup().addTo(map);
+const fmt=d=>d<1000?Math.round(d)+' m':(d/1000).toLocaleString('es-ES',{maximumFractionDigits:2})+' km';
+function dibuja(){ml.setLatLngs(pts);mm.clearLayers();pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',fillColor:'#f2b84b',fillOpacity:1,weight:2}).addTo(mm));chip()}
+function chip(){
+  const c=$('#chip');
+  if(modo==='perimetro'||modo==='zona'){
+    c.hidden=false;c.innerHTML='';
+    const t=document.createElement('b');t.textContent=(modo==='zona'?'Zona offline: ':'Perímetro: ')+drawPts.length+' puntos';c.append(t);
+    const f=document.createElement('button');f.textContent=modo==='zona'?'Descargar zona':'Cerrar y guardar';f.onclick=modo==='zona'?()=>{const p=drawPts.map(v=>[...v]);cancelarPerimetro();descargarPoligono(p,'Zona seleccionada')}:terminarPerimetro;c.append(f);
+    const q=document.createElement('button');q.textContent='Cancelar';q.onclick=cancelarPerimetro;c.append(q);
+    return;
+  }
+  if(modo!=='medir'&&!pts.length){c.hidden=true;return}
+  c.hidden=false;c.innerHTML='';
+  let d=0;for(let i=1;i<pts.length;i++)d+=pts[i-1].distanceTo(pts[i]);
+  const t=document.createElement('b');t.textContent=pts.length?fmt(d):'Toca el mapa para medir';c.append(t);
+  if(pts.length){
+    const u=document.createElement('button');u.textContent='Deshacer';u.onclick=()=>{pts.pop();dibuja()};
+    const z=document.createElement('button');z.textContent='Borrar';z.onclick=()=>{pts=[];dibuja()};c.append(u,z);
+  }
+}
+L.DomEvent.disableClickPropagation($('#chip'));
+
+
+/* ---- Importación de perímetros oficiales MITECO (Shapefile ZIP -> GeoJSON) ---- */
+let mitecoLayer=null, mitecoFeatures=[];
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const featureLabel=f=>{
+  const p=f.properties||{};
+  const vals=Object.entries(p).filter(([k,v])=>v!=null && String(v).trim()).map(([k,v])=>String(v));
+  return vals.slice(0,5).join(' · ')||'Embalse sin nombre';
+};
+$('#import').onclick=()=>$('#fileMiteco').click();
+$('#fileMiteco').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  if(typeof shp!=='function'){alert('No se ha podido cargar el lector de Shapefile. Comprueba la conexión e inténtalo de nuevo.');return}
+  const btn=$('#import'),old=btn.textContent;btn.disabled=true;btn.textContent='Importando…';
+  try{
+    const parsed=await shp(await file.arrayBuffer());
+    const collections=(Array.isArray(parsed)?parsed:[parsed]).filter(x=>x&&x.features);
+    mitecoFeatures=collections.flatMap(fc=>fc.features||[]).filter(f=>f.geometry&&['Polygon','MultiPolygon'].includes(f.geometry.type));
+    if(!mitecoFeatures.length)throw new Error('El ZIP no contiene polígonos reconocibles.');
+    if(mitecoLayer)map.removeLayer(mitecoLayer);
+    // Se muestra el inventario nacional completo, no solo los ocho embalses iniciales.
+    const shown=mitecoFeatures;
+    mitecoLayer=L.geoJSON({type:'FeatureCollection',features:shown},{
+      style:{color:'#ffcf55',weight:2,fillColor:'#ffcf55',fillOpacity:.08},
+      onEachFeature:(f,l)=>{
+        const title=featureLabel(f);
+        const box=document.createElement('div'),b=document.createElement('b'),p=document.createElement('div'),a=document.createElement('button');
+        b.textContent=title.slice(0,180);p.textContent='Asignar este polígono al embalse seleccionado: '+selectedEmb().n;
+        a.textContent='Asignar perímetro';a.onclick=()=>{
+          const gj=L.geoJSON(f),bounds=gj.getBounds();
+          const rings=geometryOuterRings(f.geometry);
+          if(!rings.length||rings[0].length<3){alert('No se ha podido interpretar el contorno.');return}
+          selectedEmb().geo=f.geometry;
+          selectedEmb().polys=rings.map(r=>r.map(([lng,lat])=>[lat,lng]));
+          selectedEmb().poly=selectedEmb().polys[0];
+          selectedEmb().source='MITECO · Inventario de Presas y Embalses';
+          SV('emb',EMB);showPerimeter(true);
+          alert('Perímetro oficial asignado a '+selectedEmb().n+'.');
+        };
+        box.append(b,p,a);l.bindPopup(box);
+      }
+    }).addTo(map);
+    alert('Inventario importado: '+mitecoFeatures.length+' polígonos. Se muestran '+shown.length+' elementos del inventario nacional. Haz clic en el contorno correcto y pulsa «Asignar perímetro».');
+    if(mitecoLayer.getBounds().isValid())map.fitBounds(mitecoLayer.getBounds(),{padding:[20,20]});
+  }catch(err){alert('No se pudo importar el inventario: '+err.message)}
+  finally{btn.disabled=false;btn.textContent=old;e.target.value=''}
+};
+function geometryOuterRings(g){
+  if(g.type==='Polygon')return g.coordinates&&g.coordinates[0]?[g.coordinates[0]]:[];
+  if(g.type==='MultiPolygon')return (g.coordinates||[]).map(p=>p[0]).filter(r=>r&&r.length>=3);
+  return [];
+}
+
+/* ---- GPS (funciona sin cobertura) ---- */
+let gpsOn=false,gm,gc;
+$('#gps').onclick=()=>{
+  if(gpsOn){map.stopLocate();gpsOn=false;if(gm){map.removeLayer(gm);map.removeLayer(gc);gm=gc=null}$('#gps').classList.remove('on');return}
+  gpsOn=true;$('#gps').classList.add('on');map.locate({watch:true,enableHighAccuracy:true});
+};
+map.on('locationfound',e=>{
+  if(!gm){gm=L.circleMarker(e.latlng,{radius:7,color:'#fff',fillColor:'#2f8cff',fillOpacity:1,weight:3}).addTo(map);gc=L.circle(e.latlng,{radius:e.accuracy,weight:1}).addTo(map);map.setView(e.latlng,Math.max(map.getZoom(),16))}
+  else{gm.setLatLng(e.latlng);gc.setLatLng(e.latlng).setRadius(e.accuracy)}
+});
+map.on('locationerror',()=>{gpsOn=false;$('#gps').classList.remove('on');alert('No se pudo obtener el GPS. Activa la ubicación del móvil.')});
+
+
+
+/* ---- Diario de pesca y rutas GPX ---- */
+let catches=LS('catches',[]),catchLayer=L.layerGroup().addTo(map),trackPoints=[],trackLine=null,trackWatch=null,trackOn=false,importedTracks=[];
+function renderJournal(){
+  catchLayer.clearLayers();
+  catches.forEach(c=>{if(Number.isFinite(c.lat)&&Number.isFinite(c.lng))L.circleMarker([c.lat,c.lng],{radius:6,color:'#fff',weight:2,fillColor:'#f2b84b',fillOpacity:1}).bindPopup('Captura: '+c.species+(c.weight?' · '+c.weight+' kg':'')).addTo(catchLayer)});
+  const panel=$('#catchPanel');panel.innerHTML='';
+  const head=document.createElement('b');head.textContent='Diario de pesca · '+catches.length+' capturas';panel.append(head);
+  catches.slice().reverse().forEach((c,i)=>{
+    const row=document.createElement('div');row.className='catch-item';
+    row.textContent=[c.date,c.species,c.weight?c.weight+' kg':null,c.bait,c.place].filter(Boolean).join(' · ');
+    const del=document.createElement('button');del.textContent='×';del.style.minHeight='28px';del.style.padding='2px 8px';del.style.marginLeft='6px';
+    del.onclick=()=>{catches.splice(catches.length-1-i,1);SV('catches',catches);renderJournal()};
+    row.append(del);panel.append(row);
+  });
+}
+$('#catch').onclick=()=>{
+  const species=prompt('Especie capturada (por ejemplo, black bass, lucio, carpa):');if(!species)return;
+  const weight=prompt('Peso en kg (opcional):','');
+  const bait=prompt('Cebo o señuelo (opcional):','');
+  const technique=prompt('Técnica (opcional):','');
+  const ll=gm?gm.getLatLng():map.getCenter();
+  const entry={date:new Date().toLocaleString('es-ES'),species,weight:weight||'',bait:bait||'',technique:technique||'',lat:ll.lat,lng:ll.lng,place:selectedEmb()?.n||''};
+  catches.push(entry);SV('catches',catches);renderJournal();
+  L.marker(ll).addTo(map).bindPopup('Captura: '+species+(weight?' · '+weight+' kg':'')).openPopup();
+};
+$('#journal').onclick=()=>{const p=$('#catchPanel');p.style.display=p.style.display==='block'?'none':'block';renderJournal()};
+renderJournal();
+function addTrackPoint(lat,lon){
+  const last=trackPoints[trackPoints.length-1];
+  if(last&&Math.abs(last.lat-lat)<0.00001&&Math.abs(last.lon-lon)<0.00001)return;
+  trackPoints.push({lat,lon,time:new Date().toISOString()});
+  if(!trackLine)trackLine=L.polyline([],{color:'#ffca55',weight:4}).addTo(map);
+  trackLine.addLatLng([lat,lon]);
+  $('#track').textContent='Parar ruta ('+trackPoints.length+')';
+}
+$('#track').onclick=()=>{
+  if(!trackOn){
+    if(!navigator.geolocation){alert('Este navegador no ofrece GPS.');return}
+    trackPoints=[];if(trackLine){map.removeLayer(trackLine);trackLine=null}
+    trackOn=true;$('#track').classList.add('on');$('#track').textContent='Buscando GPS…';
+    trackWatch=navigator.geolocation.watchPosition(pos=>addTrackPoint(pos.coords.latitude,pos.coords.longitude),err=>alert('GPS: '+err.message),{enableHighAccuracy:true,maximumAge:3000});
+  }else{
+    trackOn=false;$('#track').classList.remove('on');$('#track').textContent='Grabar ruta';
+    if(trackWatch!==null)navigator.geolocation.clearWatch(trackWatch);trackWatch=null;
+    if(trackPoints.length>1){const saved=LS('tracks',[]);saved.push({name:'Ruta '+new Date().toLocaleString('es-ES'),points:trackPoints});SV('tracks',saved);alert('Ruta guardada en este dispositivo: '+trackPoints.length+' posiciones. Puedes exportarla a GPX.')}
+  }
+};
+function exportGPX(){
+  const saved=LS('tracks',[]);let points=trackPoints.length?trackPoints:(saved.length?saved[saved.length-1].points:[]);
+  if(!points.length){alert('No hay ninguna ruta grabada para exportar.');return}
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const trk=points.map(p=>'<trkpt lat="'+p.lat+'" lon="'+p.lon+'"><time>'+esc(p.time||new Date().toISOString())+'</time></trkpt>').join('');
+  const gpx='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BASSHALLA v5.0" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ruta BASSHALLA</name><trkseg>'+trk+'</trkseg></trk></gpx>';
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'}));a.href=u;a.download='ruta-basshalla.gpx';a.click();URL.revokeObjectURL(u);
+}
+$('#exportGPX').onclick=exportGPX;
+$('#gpx').onclick=()=>$('#fileGPX').click();
+$('#fileGPX').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const txt=await f.text(),xml=new DOMParser().parseFromString(txt,'application/xml');
+    const els=[...xml.querySelectorAll('trkpt,rtept')],coords=els.map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon')]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+    if(coords.length<2)throw new Error('El GPX no contiene una ruta reconocible.');
+    const line=L.polyline(coords,{color:'#ff8b55',weight:4,dashArray:'7 5'}).addTo(map);importedTracks.push(line);map.fitBounds(line.getBounds(),{padding:[24,24]});
+    alert('Ruta GPX importada: '+coords.length+' puntos.');
+  }catch(err){alert('No se pudo importar el GPX: '+err.message)}
+  e.target.value='';
+};
+
+/* ---- Descarga offline: perímetro del embalse o polígono libre, zoom 13-19 ---- */
+const tileYLat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
+const tileXLng=(x,z)=>x/2**z*360-180;
+const pointInPoly=(lat,lng,poly)=>{
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const [yi,xi]=poly[i],[yj,xj]=poly[j];
+    if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+};
+const orient=(a,b,c)=>(b[1]-a[1])*(c[0]-b[0])-(b[0]-a[0])*(c[1]-b[1]);
+const seg=(a,b,c,d)=>{
+  const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);
+  return ((o1===0||o2===0||o1*o2<0)&&(o3===0||o4===0||o3*o4<0));
+};
+function polyIntersectsTile(poly,z,x,y){
+  const west=tileXLng(x,z),east=tileXLng(x+1,z),north=tileYLat(y,z),south=tileYLat(y+1,z);
+  const corners=[[north,west],[north,east],[south,east],[south,west]];
+  if(corners.some(p=>pointInPoly(p[0],p[1],poly)))return true;
+  if(poly.some(p=>p[0]<=north&&p[0]>=south&&p[1]>=west&&p[1]<=east))return true;
+  const edges=[[corners[0],corners[1]],[corners[1],corners[2]],[corners[2],corners[3]],[corners[3],corners[0]]];
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if(edges.some(e=>seg(a,b,e[0],e[1])))return true}
+  return false;
+}
+function tileRange(poly,z){
+  const lats=poly.map(p=>p[0]),lngs=poly.map(p=>p[1]),n=2**z;
+  const xOf=lng=>Math.floor((lng+180)/360*n);
+  const yOf=lat=>Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
+  return [Math.max(0,xOf(Math.min(...lngs))),Math.min(n-1,xOf(Math.max(...lngs))),
+          Math.max(0,yOf(Math.max(...lats))),Math.min(n-1,yOf(Math.min(...lats)))];
+}
+async function descargarPoligono(poly,nombre){
+  if(dlActive){alert('Ya hay una descarga en curso.');return}
+  const rings=Array.isArray(poly?.[0]?.[0])?poly:[poly];
+  if(!rings.length||rings.some(r=>!r||r.length<3)){alert('Dibuja un polígono con al menos tres puntos.');return}
+  const allPoints=rings.flat(),maxZ=Number($('#offlineZoom').value)||16;
+  const layers=[...new Set([base,la,lb].filter(Boolean))],tiles=new Map();
+  for(let z=13;z<=maxZ;z++){
+    const [x0,x1,y0,y1]=tileRange(allPoints,z);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+      if(!rings.some(r=>polyIntersectsTile(r,z,x,y)))continue;
+      for(const layer of layers){const url=layer.getTileUrl({x,y,z});tiles.set(url,{url,z,x,y})}
+      if($('#inc3d').checked){if(z<=15){const u=terrUrl(z,x,y);tiles.set(u,{url:u})}if(z<=17){const u=contUrl(z,x,y);tiles.set(u,{url:u})}}
+      if(tiles.size>9000){alert('La zona genera más de 9.000 teselas. Reduce el área o el zoom máximo para evitar llenar el almacenamiento.');return}
+    }
+  }
+  const urls=[...tiles.keys()];
+  if(!urls.length){alert('No se han encontrado teselas dentro del perímetro. Revisa el contorno.');return}
+  const approx=Math.max(1,Math.round(urls.length*.05));
+  if(!confirm(nombre+'\nNiveles: zoom 13-'+maxZ+'\nCapas: imagen base y las dos capas de comparación seleccionadas'+($('#inc3d').checked?' + relieve 3D y curvas hasta zoom 17':'')+'\nTeselas: '+urls.length+'\nEspacio orientativo: '+approx+' MB\n\n¿Descargar?'))return;
+  const btn=$('#dl'),old=btn.textContent,c=await caches.open('tiles-v1');
+  let done=0,ok=0,failed=[];dlAbort=false;dlActive=true;$('#area').disabled=true;
+  let lock=null;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  const total=urls.length,label=()=>{btn.textContent='Cancelar '+done+'/'+total};label();
+  const pass=async list=>{
+    const queue=list.slice(),bad=[];
+    const work=async()=>{while(queue.length&&!dlAbort){const u=queue.pop();
+      try{if(await c.match(u)){ok++}else{const r=await fetch(u,{mode:'cors'});if(r.ok){await c.put(u,r.clone());ok++}else bad.push(u)}}catch{bad.push(u)}
+      done++;label()}};
+    await Promise.all(Array.from({length:6},work));return bad;
+  };
+  try{
+    let bad=await pass(urls);
+    for(let i=0;i<2&&bad.length&&!dlAbort;i++){done-=bad.length;bad=await pass(bad)}
+    failed=bad;
+    const parar=dlAbort?'Descarga cancelada. ':'Descarga terminada. ';
+    try{await navigator.storage?.persist?.()}catch{}
+    alert(parar+nombre+'\nTeselas guardadas: '+ok+' de '+total+'\nErrores: '+failed.length+(failed.length?'\n(Vuelve a pulsar descargar para reintentar solo las que faltan.)':'')+'\nZoom: 13-'+maxZ+'.');
+  }finally{dlActive=false;try{lock?.release()}catch{}btn.textContent=old;$('#area').disabled=false}
+}
+$('#dl').onclick=()=>{
+  if(dlActive){if(confirm('¿Cancelar la descarga? Las teselas ya guardadas se conservan.'))dlAbort=true;return}
+  const emb=selectedEmb();
+  if(!emb.poly||emb.poly.length<3){alert('Este embalse todavía no tiene perímetro. Importa el inventario MITECO o dibuja el perímetro con el botón «Perímetro».');return}
+  descargarPoligono(emb.polys||emb.poly,emb.n);
+};
+$('#full').onclick=async()=>{
+  const el=$('#mw');
+  try{if(!document.fullscreenElement){await el.requestFullscreen();$('#full').textContent='Salir pantalla completa'}else{await document.exitFullscreen();$('#full').textContent='Pantalla completa'}setTimeout(()=>map.invalidateSize(),250)}
+  catch{alert('El navegador no permite pantalla completa en este contexto.')}
+};
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>map.invalidateSize(),150));
+
+showPerimeter(!!selectedEmb().poly);
+
+/* ---- BASSHALLA v5.0: navegación modular y transparencia de datos ---- */
+const MODULES={
+ mapa:{title:'MAPA',intro:'Cartografía y herramientas ya disponibles en esta versión.',cards:[
+  ['Atlas nacional','Catálogo de embalses MITECO, búsqueda y etiquetas.','Disponible'],
+  ['Capas y relieve','PNOA actual e histórico, curvas IGN y vista 3D de terreno.','Disponible'],
+  ['Trabajo de campo','Puntos, perímetros, medición y descargas de teselas offline.','Disponible']]},
+ hidro:{title:'HIDROLOGÍA',intro:'Fuentes oficiales enlazadas. La actualización y la escala temporal dependen de cada organismo y estación.',cards:[
+  ['Observatorio GOTA · MITECO','Consulta oficial de datos SAIH, embalses, ríos, estaciones y meteorología.','Fuente oficial'],
+  ['Boletín Hidrológico semanal','Reserva de los principales embalses; publicación semanal, con datos provisionales sujetos a revisión.','Fuente oficial'],
+  ['Histórico de embalses','Serie histórica descargable desde 1988; el conjunto nacional cubre embalses peninsulares mayores de 5 hm³.','Descarga oficial'],
+  ['Anuario de Aforos','Series anuales de caudales, niveles y otras variables de estaciones de aforo y SAIH.','Fuente oficial']]},
+ bathy:{title:'BATIMETRÍA',intro:'La batimetría de embalses no se puede deducir del MDT terrestre. Esta versión permite cargar puntos de sondeo propios (CSV/XYZ simple) y visualizarlos en el mapa.',cards:[
+  ['Sondeos importados','Carga un CSV con columnas lat, lon, depth_m. Se marcarán como datos aportados por el usuario.','Importación local'],
+  ['Modelos oficiales','No se ha localizado un servicio nacional abierto y homogéneo de batimetría de embalses. No se mostrarán isóbatas sin un modelo real.','Sin cobertura nacional'],
+  ['IHM · MBAR','El modelo del Instituto Hidrográfico representa fondos marinos, no fondos de embalses interiores.','Solo ámbito marino']]},
+ history:{title:'HISTÓRICO',intro:'Comparación temporal de ortofotografía y cambios en la lámina de agua.',cards:[
+  ['PNOA histórico','Selector de fechas disponible en el panel inferior.','Disponible'],
+  ['Comparador temporal','Herramientas de comparación ampliadas pendientes.','Por integrar']]},
+ fishing:{title:'PESCA',intro:'Diario local y registro de rutas heredados de la versión anterior.',cards:[
+  ['Diario de capturas','Registro básico de especie, peso, señuelo y técnica.','Disponible'],
+  ['Estadísticas y mapa de calor','Análisis de capturas y filtros avanzados pendientes.','Por integrar'],
+  ['Normativa','La normativa se añadirá por comunidad y fecha con fuente oficial.','Por integrar']]},
+ nav:{title:'NAVEGACIÓN',intro:'Funciones de campo disponibles; no sustituye cartas náuticas ni avisos oficiales.',cards:[
+  ['GPS y puntos','Posición GPS, puntos guardados y medición en mapa.','Disponible'],
+  ['Tracks GPX','Grabación, importación y exportación GPX.','Disponible'],
+  ['Rampas y restricciones','Directorio verificado de accesos y limitaciones pendiente.','Por integrar']]},
+ weather:{title:'METEO',intro:'La meteorología en tiempo real requiere conectar un proveedor y mostrar hora de actualización.',cards:[
+  ['Viento y rachas','Pendiente de proveedor meteorológico.','Por integrar'],
+  ['Lluvia y presión','Pendiente de proveedor meteorológico.','Por integrar'],
+  ['Seguridad','No se mostrarán alertas inventadas ni datos sin marca temporal.','Regla de datos']]},
+ community:{title:'COMUNIDAD',intro:'Funciones sociales requieren servicio remoto, moderación y controles de privacidad.',cards:[
+  ['Perfiles y grupos','Backend y autenticación no incluidos en esta versión local.','Por integrar'],
+  ['Compartir capturas y zonas','Se diseñará con permisos y ubicación privada por defecto.','Por integrar']]},
+ account:{title:'MI BASSHALLA',intro:'Tus datos de v5.0 siguen guardados localmente en este dispositivo.',cards:[
+  ['Almacenamiento local','Puntos, embalses personalizados, capturas y rutas usan almacenamiento del navegador.','Disponible'],
+  ['Copia de seguridad','Exportación/restauración unificada pendiente.','Por integrar'],
+  ['Sincronización','Necesita cuenta y backend seguro; no está activada.','Por integrar']]}
+};
+function openModule(key){
+ const m=MODULES[key];if(!m)return;
+ $('#moduleTitle').textContent=m.title;
+ $('#moduleBody').innerHTML='';
+ const intro=document.createElement('p');intro.className='moduleIntro';intro.textContent=m.intro;$('#moduleBody').append(intro);
+ m.cards.forEach(c=>{
+  const card=document.createElement('div');card.className='moduleCard';
+  const b=document.createElement('b');b.textContent=c[0];
+  const p=document.createElement('p');p.textContent=c[1];
+  const s=document.createElement('span');s.className='moduleStatus'+(c[2]==='Por integrar'?' todo':'');s.textContent=c[2];
+  card.append(b,p,s);$('#moduleBody').append(card);
+ });
+ if(key==='hidro'){
+  const links=[
+   ['Abrir Observatorio GOTA','https://www.miteco.gob.es/es/agua/temas/evaluacion-de-los-recursos-hidricos/observatorio-gota.html'],
+   ['Abrir Boletín Hidrológico','https://www.miteco.gob.es/es/agua/temas/evaluacion-de-los-recursos-hidricos/boletin-hidrologico.html'],
+   ['Descargar histórico MITECO (ZIP)','https://www.miteco.gob.es/content/dam/miteco/es/agua/temas/evaluacion-de-los-recursos-hidricos/boletin-hidrologico/Historico-de-embalses/BD-Embalses.zip'],
+   ['Consultar SAIH y Anuario de Aforos','https://www.miteco.gob.es/es/agua/temas/evaluacion-de-los-recursos-hidricos/saih.html']
+  ];
+  links.forEach(([label,url])=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='↗ '+label;a.className='sourceLink';$('#moduleBody').append(a)});
+  const note=document.createElement('p');note.className='moduleIntro';note.textContent='Nota: GOTA/SAIH es la referencia para datos operativos; el boletín es semanal. Esta PWA abre las fuentes oficiales, pero todavía no descarga ni fusiona automáticamente sus series.';$('#moduleBody').append(note);
+ }
+ if(key==='bathy'){
+  const wrap=document.createElement('div');wrap.className='moduleCard';
+  wrap.innerHTML='<b>Importar puntos de profundidad</b><p>CSV delimitado por coma o punto y coma. Cabeceras obligatorias: lat, lon, depth_m. Profundidad positiva en metros.</p><input id="bathyFile" type="file" accept=".csv,.txt" style="width:100%;margin:8px 0"><button id="bathyImport">Importar y mostrar en mapa</button> <button id="bathyClear">Borrar puntos</button><p id="bathyMsg" aria-live="polite"></p>';
+  $('#moduleBody').append(wrap);
+  const template=document.createElement('a');template.href='data:text/csv;charset=utf-8,lat%2Clon%2Cdepth_m%0A39.0000%2C-4.0000%2C8.5';template.download='plantilla_batimetria_basshalla.csv';template.textContent='Descargar plantilla CSV';template.className='sourceLink';$('#moduleBody').append(template);
+  const profile=document.createElement('div');profile.className='moduleCard';
+  profile.innerHTML='<b>Perfil entre dos puntos</b><p>Activa el modo y pulsa dos lugares del mapa. Se dibujará el perfil usando únicamente sondeos medidos/importados próximos al tramo; no se interpolan profundidades.</p><button id="bathyProfileStart">Elegir extremos en el mapa</button> <button id="bathyProfileCancel">Cancelar</button><p id="bathyProfileMsg" aria-live="polite">Perfil pendiente.</p><div id="bathyProfileChart"></div>';
+  $('#moduleBody').append(profile);
+  $('#bathyImport').onclick=()=>importBathyCSV();
+  $('#bathyClear').onclick=()=>{localStorage.removeItem('basshalla_bathy_points');if(window.bathyLayer)window.bathyLayer.clearLayers();$('#bathyMsg').textContent='Puntos importados eliminados de este dispositivo.';$('#bathyProfileChart').innerHTML='';bpEl().textContent='No hay sondeos guardados.'};
+  $('#bathyProfileStart').onclick=()=>startBathyProfile();
+  $('#bathyProfileCancel').onclick=()=>cancelBathyProfile();
+ }
+ $('#modulePanel').hidden=false;
+ document.querySelectorAll('#moduleNav .module').forEach(b=>b.classList.toggle('active',b.dataset.module===key));
+}
+document.querySelectorAll('#moduleNav .module').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));
+$('#closeModule').onclick=()=>{$('#modulePanel').hidden=true;document.querySelectorAll('#moduleNav .module').forEach(b=>b.classList.toggle('active',b.dataset.module==='mapa'))};
+
+
+
+/* Perfil longitudinal basado exclusivamente en sondeos aportados/importados. */
+let bathyProfileMode=false,bathyProfileEnds=[],bathyProfileLayer=null;
+const bpEl=()=>$('#bathyProfileMsg')||{};
+function clearBathyProfileLayer(){if(bathyProfileLayer){map.removeLayer(bathyProfileLayer);bathyProfileLayer=null}}
+function startBathyProfile(){
+ const data=JSON.parse(localStorage.getItem('basshalla_bathy_points')||'[]');
+ if(data.length<2){bpEl().textContent='Necesitas al menos dos sondeos válidos.';return}
+ bathyProfileMode=true;bathyProfileEnds=[];clearBathyProfileLayer();
+ bpEl().textContent='Pulsa el primer extremo y después el segundo extremo del perfil en el mapa.';
+}
+function cancelBathyProfile(){bathyProfileMode=false;bathyProfileEnds=[];clearBathyProfileLayer();if($('#bathyProfileMsg'))bpEl().textContent='Selección cancelada.'}
+function bathyDistanceToSegment(p,a,b){
+ const R=6371008.8,rad=Math.PI/180,k=Math.cos(((a.lat+b.lat)/2)*rad);
+ const X=q=>(q.lng??q.lon)*rad*R*k,Y=q=>q.lat*rad*R;
+ const ax=X(a),ay=Y(a),bx=X(b),by=Y(b),px=X(p),py=Y(p);
+ const dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy;
+ const t=den?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/den)):0;
+ return {d:Math.hypot(px-(ax+t*dx),py-(ay+t*dy)),t};
+}
+function drawBathyProfile(a,b){
+ const raw=JSON.parse(localStorage.getItem('basshalla_bathy_points')||'[]');
+ const corridor=raw.map(p=>{const r=bathyDistanceToSegment(p,a,b);return {...p,t:r.t,offset:r.d}}).filter(p=>p.offset<=150).sort((x,y)=>x.t-y.t);
+ const box=$('#bathyProfileChart')||document.createElement('div');box.innerHTML='';
+ if(corridor.length<2){bpEl().textContent='No hay al menos dos sondeos a menos de 150 m del tramo. No se ha generado un perfil.';return}
+ const total=map.distance(a,b),maxD=Math.max(1,...corridor.map(p=>p.depth)),w=320,h=170,pad=34;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','Perfil de profundidad con puntos de sondeo reales');
+ const X=t=>pad+t*(w-2*pad),Y=d=>pad+(d/maxD)*(h-2*pad);
+ const mk=(tag,at,txt)=>{const n=document.createElementNS(svg.namespaceURI,tag);for(const k in at)n.setAttribute(k,at[k]);if(txt!=null)n.textContent=txt;svg.append(n);return n};
+ mk('line',{x1:pad,y1:Y(0),x2:w-pad,y2:Y(0),stroke:'currentColor','stroke-opacity':.4});
+ mk('line',{x1:pad,y1:Y(0),x2:pad,y2:Y(maxD),stroke:'currentColor','stroke-opacity':.4});
+ mk('text',{x:pad-4,y:Y(0)+3,'text-anchor':'end',fill:'currentColor','font-size':9},'0');
+ mk('text',{x:pad-4,y:Y(maxD)+3,'text-anchor':'end',fill:'currentColor','font-size':9},maxD.toFixed(1));
+ mk('text',{x:pad,y:h-14,'text-anchor':'middle',fill:'currentColor','font-size':9},'0');
+ mk('text',{x:w-pad,y:h-14,'text-anchor':'middle',fill:'currentColor','font-size':9},(total/1000).toFixed(2)+' km');
+ corridor.forEach(p=>{const c=mk('circle',{cx:X(p.t),cy:Y(p.depth),r:4,fill:'#f2b84b'});const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=p.depth+' m · '+Math.round(p.offset)+' m fuera del eje';c.append(title)});
+ const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','5');label.setAttribute('y','12');label.setAttribute('fill','currentColor');label.setAttribute('font-size','10');label.textContent='Profundidad (m)';svg.append(label);
+ const dist=document.createElementNS(svg.namespaceURI,'text');dist.setAttribute('x',w/2);dist.setAttribute('y',h-3);dist.setAttribute('text-anchor','middle');dist.setAttribute('fill','currentColor');dist.setAttribute('font-size','10');dist.textContent='Distancia a lo largo del tramo · '+(total/1000).toFixed(2)+' km';svg.append(dist);
+ box.append(svg);
+ const min=Math.min(...corridor.map(p=>p.depth)),max=Math.max(...corridor.map(p=>p.depth));
+ bpEl().textContent=`Perfil con ${corridor.length} sondeos reales, dentro de un corredor de 150 m. Profundidad observada: ${min}–${max} m. Sin interpolación ni extrapolación.`;
+}
+map.on('click',e=>{
+ if(!bathyProfileMode)return;
+ bathyProfileEnds.push(e.latlng);
+ if(!bathyProfileLayer)bathyProfileLayer=L.layerGroup().addTo(map);
+ L.circleMarker(e.latlng,{radius:6,color:'#fff',weight:2,fillColor:'#f2b84b',fillOpacity:1}).addTo(bathyProfileLayer);
+ if(bathyProfileEnds.length===1){bpEl().textContent='Primer extremo seleccionado. Pulsa el segundo extremo.';return}
+ const [a,b]=bathyProfileEnds;bathyProfileMode=false;
+ L.polyline([a,b],{color:'#f2b84b',weight:2,dashArray:'6 6'}).addTo(bathyProfileLayer);
+ drawBathyProfile(a,b);
+});
+
+/* BASSHALLA v5.1 · importación de sondeos aportados por el usuario */
+window.bathyLayer=window.bathyLayer||L.layerGroup().addTo(map);
+function importBathyCSV(){
+ const file=$('#bathyFile').files[0],msg=$('#bathyMsg');
+ if(!file){msg.textContent='Selecciona primero un archivo CSV.';return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const lines=String(reader.result).replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
+   if(lines.length<2)throw new Error('El archivo no contiene filas de datos.');
+   const sep=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':',';
+   const head=lines[0].split(sep).map(x=>x.trim().toLowerCase().replace(/^"|"$/g,''));
+   const ix={lat:head.indexOf('lat'),lon:head.indexOf('lon'),depth:head.indexOf('depth_m')};
+   if(Object.values(ix).some(x=>x<0))throw new Error('Faltan cabeceras. Deben ser lat, lon, depth_m.');
+   const pts=[];
+   for(let i=1;i<lines.length;i++){
+    const c=lines[i].split(sep).map(x=>x.trim().replace(/^"|"$/g,'').replace(',','.'));
+    const num=v=>(v==null||v==='')?NaN:Number(v);
+    const lat=num(c[ix.lat]),lon=num(c[ix.lon]),depth=num(c[ix.depth]);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(depth)||Math.abs(lat)>90||Math.abs(lon)>180||depth<0)continue;
+    pts.push({lat,lon,depth,source:'Aportado por usuario',importedAt:new Date().toISOString()});
+   }
+   if(!pts.length)throw new Error('No se encontraron puntos válidos. Revisa coordenadas y profundidades.');
+   const old=JSON.parse(localStorage.getItem('basshalla_bathy_points')||'[]');
+   const key=p=>p.lat.toFixed(6)+'|'+p.lon.toFixed(6)+'|'+p.depth;const seen=new Set(old.map(key));const fresh=pts.filter(p=>{const k=key(p);if(seen.has(k))return false;seen.add(k);return true});const dup=pts.length-fresh.length;
+   const all=old.concat(fresh);localStorage.setItem('basshalla_bathy_points',JSON.stringify(all));
+   drawBathyPoints(all);
+   msg.textContent=fresh.length+' puntos importados'+(dup?' ('+dup+' duplicados omitidos)':'')+'. Se muestran como sondeos aportados por el usuario; no son datos oficiales verificados.';
+  }catch(e){msg.textContent='No se pudo importar: '+e.message}
+ };
+ reader.onerror=()=>msg.textContent='Error leyendo el archivo.';
+ reader.readAsText(file);
+}
+function drawBathyPoints(points){
+ window.bathyLayer.clearLayers();
+ points.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:5,color:'#fff',weight:1,fillColor:'#20b9d1',fillOpacity:.9})
+  .bindTooltip('Profundidad: '+p.depth+' m<br>Origen: '+(p.source||'Aportado por usuario')).addTo(window.bathyLayer));
+}
+try{const savedBathy=JSON.parse(localStorage.getItem('basshalla_bathy_points')||'[]');if(savedBathy.length)drawBathyPoints(savedBathy)}catch(e){}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
