@@ -114,6 +114,7 @@ header button::before,#side button::before{content:'';width:22px;height:22px;bac
 #aj .lic{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#141615;border-bottom:1px solid var(--ln);padding:10px;color:#fff}
 #aj .lic input{background:#fff;color:#111;border:0;border-radius:8px;min-height:38px;padding:0 6px;font:inherit}#aj .lic small{grid-column:1/-1;color:#dfff00}#aj .lic small:empty{display:none}#aj .lic small.urge{color:#ff6b6b;font-weight:700}
 #sos{position:absolute;left:10px;bottom:52px;z-index:1000;width:58px;height:58px;border-radius:50%;background:#e00000;color:#fff;border:3px solid #fff;font-weight:800;padding:0}.sosdonde{font-size:20px;color:#fff}
+#sos[hidden]{display:none}
 </style></head><body>
 <header><button id="mbtn" aria-label="Menú" aria-expanded="false">☰ Menú</button><div id="pill"><select id="emb" aria-label="Embalse"></select><small id="estado"></small></div><button id="srbtn">Buscar</button><button id="full">Pantalla completa</button></header><nav id="menu" hidden><h4>Embalse</h4><div class="mg"><button id="add">+ Embalse</button><button id="fix">Fijar vista</button></div><div class="mg"><button id="delemb" class="rojo">Eliminar embalse</button></div><h4>Mapa</h4><div class="mg"><button id="inv">Ver todos</button><button id="cur">Curvas</button><button id="delim">Perímetro</button><button id="import">Importar MITECO</button></div><h4>Pesca y condiciones</h4><div class="mg"><button id="weatherBtn">Tiempo y viento</button><button id="isobathBtn">Isóbatas</button></div><h4>Sin conexión</h4><div class="mg"><button id="dl">Offline embalse</button><button id="area">Zona offline</button></div><div id="offlineRow"><label for="offlineZoom">Zoom máximo offline</label><select id="offlineZoom"><option>16</option><option>17</option><option>18</option><option>19</option></select><span>desde zoom 13</span><label style="display:block;margin-top:4px"><input type="checkbox" id="inc3d" checked> Incluir relieve 3D y curvas</label></div>
  <div id="sourceNote">Perímetros oficiales: descarga el ZIP del MITECO y después impórtalo aquí. <a href="https://gis.miteco.gob.es/descargas/app/DescargaFichero?f=egis_embalse_geoetrs89.zip" target="_blank" rel="noopener" style="color:var(--ac)">Descargar inventario oficial</a> · Fuente: © MITECO.</div>
@@ -1140,7 +1141,7 @@ const bSos=el('button',{id:'sos',type:'button',textContent:'SOS',onclick:()=>{
   if(!confirm('¿Necesitas ayuda?'))return;
   if(!confirm('CONFIRMA: abrir la pantalla de emergencia'))return;
   emergencia();
-}});$('#mw').append(bSos);
+}});$('#mw').append(bSos);bSos.hidden=!LS('sosbt',true);
 function emergencia(){
   sosPos=gm?gm.getLatLng():null;
   const donde=el('p',{className:'sosdonde'});
@@ -1172,7 +1173,7 @@ map.on('locationfound',e=>{
 addEventListener('hashchange',verSos);setTimeout(verSos,800);
 const ajustesBase=ajustes;
 ajustes=function(){ajustesBase();
-  $('#aj').append(el('h3',{textContent:'Emergencias'}),fila('Teléfono de tu contacto SOS',()=>{const t=prompt('Número de tu compañero o familiar',LS('sos_tel',''));if(t!==null){SV('sos_tel',t.replace(/[^\d+]/g,''));ajustes()}},LS('sos_tel','')||'Sin poner'));
+  $('#aj').append(el('h3',{textContent:'Emergencias'}),fila('Botón SOS en el mapa',()=>{SV('sosbt',!LS('sosbt',true));bSos.hidden=!LS('sosbt',true);ajustes()},LS('sosbt',true)?'On':'Off'),fila('Teléfono de tu contacto SOS',()=>{const t=prompt('Número de tu compañero o familiar',LS('sos_tel',''));if(t!==null){SV('sos_tel',t.replace(/[^\d+]/g,''));ajustes()}},LS('sos_tel','')||'Sin poner'));
 };
 bAj.onclick=()=>ajustes();
 </script></body></html>

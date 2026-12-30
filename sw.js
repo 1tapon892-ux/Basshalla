@@ -1,5 +1,5 @@
-const SHELL='basshalla-shell-v11',TILES='basshalla-tiles-v1';
-const FILES=['./','./index.html','./inventario.json','./manifest.json','./icon.svg','./README.md',
+const SHELL='basshalla-shell-v12',TILES='basshalla-tiles-v1';
+const FILES=['./','./index.html','./inventario.json','./icon-maskable.png','./manifest.json','./icon.svg','./README.md',
 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
 'https://cdnjs.cloudflare.com/ajax/libs/shpjs/6.2.0/shp.min.js',
